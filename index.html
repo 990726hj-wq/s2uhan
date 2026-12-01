@@ -151,7 +151,7 @@ function restoreText(t){try{const o=JSON.parse(t);if(o.app!=='ws2627'||!o.data)t
 function restoreFile(f){if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f)}
 function restorePaste(){sheet(`<h2>붙여넣기로 복원</h2><textarea id="ta" rows="10" placeholder="백업 내용을 붙여넣기"></textarea><div class="row" style="margin-top:8px"><button class="b p" style="flex:1" onclick="restoreText($('#ta').value)">복원</button><button class="b" onclick="closeS()">닫기</button></div>`)}
 function csv(){const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';const rows=[['날짜','요일','시간','종목','구분','홈팀','원정팀','경기장','홈팀 치어리더','원정팀 치어리더','직관','예매','동행','본 치어리더']].concat(games(true).map(g=>[g.d,WK[pd(g.d).getDay()],g.tm,LG[g.lg],g.t,g.h,g.a,g.s,ch(g.id,'h').join(', '),ch(g.id,'a').join(', '),{p:'예정',d:'완료'}[AT(g.id).s]||'',AT(g.id).s?(AT(g.id).b?'예매완료':'미예매'):'',AT(g.id).c||'',(AT(g.id).sh||[]).concat(AT(g.id).sa||[]).join(', ')]));dl('겨울스포츠_일정_'+stamp()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'))}
-function resetAll(){if(!confirm('내 직관·구단 메모·관심팀 등 개인 데이터가 초기화돼요. 같이 보는 일정·치어리더 입력은 유지돼요. 계속할까요?'))return;if(!confirm('정말 초기화할까요? 되돌릴 수 없어요. (백업을 먼저 받아두세요)'))return;const o=U;U=blank();SHK.forEach(k=>U[k]=o[k]);save();sets()}
+function resetAll(){if(!confirm('내 구단 메모·관심팀 등 개인 데이터가 초기화돼요. 같이 보는 일정·치어리더 입력·직관 기록은 유지돼요. 계속할까요?'))return;if(!confirm('정말 초기화할까요? 되돌릴 수 없어요. (백업을 먼저 받아두세요)'))return;const o=U;U=blank();SHK.forEach(k=>U[k]=o[k]);save();sets()}
 function sets(){const nb=U.favTeams.length,tm=LO.flatMap(l=>teams(l).map(t=>[l,t]));
  $('#hd').innerHTML='<h1>설정 및 데이터 관리</h1>';
  const ent=Object.values(U.cheer).reduce((n,c)=>n+(c.h||[]).length+(c.a||[]).length,0);
@@ -193,12 +193,12 @@ function stats(){const G=games(true),dn=G.filter(g=>AT(g.id).s==='d'),pl=G.filte
  $('#app').innerHTML=`<div class="list"><div class="rr"><span>직관완료</span><b>${dn.length}경기</b></div><div class="rr"><span>직관예정</span><b>${pl.length}경기</b></div>`+sec('종목별',cnt(dn,g=>LG[g.lg]))+sec('월별',cnt(dn,g=>g.d.slice(0,7)))+sec('팀별 (경기 기준)',cnt(dn,g=>[g.h,g.a]))+sec('구장별',cnt(dn,g=>g.s||'미정'))+sec('실제로 본 치어리더',cnt(seen,x=>x))+'</div>'}
 
 /* ===== 공유 동기화 ===== */
-const SHK=['cheer','edits','added','deleted','rAdd','rDel','rMod'],PK=['att','club','book','favTeams','showPre','lastBackup'];
+const SHK=['cheer','edits','added','deleted','rAdd','rDel','rMod','att'],PK=['club','book','favTeams','showPre','lastBackup'];
 const mp=a=>Object.fromEntries(a.map(x=>[x.id,x]));
-const SH={cheer:()=>U.cheer,edits:()=>U.edits,added:()=>mp(U.added),deleted:()=>mp(U.deleted.map(id=>({id}))),rAdd:()=>mp(U.rAdd),rDel:()=>mp(U.rDel.map(id=>({id}))),rMod:()=>U.rMod};
-const AP={cheer:m=>U.cheer=m,edits:m=>U.edits=m,added:m=>U.added=Object.values(m),deleted:m=>U.deleted=Object.keys(m),rAdd:m=>U.rAdd=Object.values(m),rDel:m=>U.rDel=Object.keys(m),rMod:m=>U.rMod=m};
+const SH={cheer:()=>U.cheer,edits:()=>U.edits,added:()=>mp(U.added),deleted:()=>mp(U.deleted.map(id=>({id}))),rAdd:()=>mp(U.rAdd),rDel:()=>mp(U.rDel.map(id=>({id}))),rMod:()=>U.rMod,att:()=>U.att};
+const AP={cheer:m=>U.cheer=m,edits:m=>U.edits=m,added:m=>U.added=Object.values(m),deleted:m=>U.deleted=Object.keys(m),rAdd:m=>U.rAdd=Object.values(m),rDel:m=>U.rDel=Object.keys(m),rMod:m=>U.rMod=m,att:m=>U.att=m};
 let DB=null,UID=null,stat='local',last={},rdy={},pRdy=false,lastP='',tm=null;
-const stTxt=()=>stat==='sync'?'🟢 공유 연결됨 · 일정·치어리더 입력은 같이 보는 데이터, 직관·예매·구단 메모는 나만 보여요':stat==='ro'?'🟡 읽기만 가능 (수정 권한이 없어요)':'⚪ 이 폰에만 저장 중 (공유 미연결)';
+const stTxt=()=>stat==='sync'?'🟢 공유 연결됨 · 일정·치어리더 입력은 같이 보는 데이터, 구단 메모·관심팀은 나만 보여요':stat==='ro'?'🟡 읽기만 가능 (수정 권한이 없어요)':'⚪ 이 폰에만 저장 중 (공유 미연결)';
 const werr=e=>{if(e&&(e.code==='not_granted'||e.code==='revoked'||e.code==='permission-denied'))stat='ro'};
 function shDirty(){if(!DB)return;clearTimeout(tm);tm=setTimeout(push,500)}
 function push(){if(!DB||!UID||stat==='ro')return;SHK.forEach(c=>{if(!rdy[c])return;const cur=SH[c](),l=last[c]=last[c]||{};for(const id in cur){const j=JSON.stringify(cur[id]);if(l[id]!==j){l[id]=j;DB.collection(c).doc(id).set({j}).catch(werr)}}for(const id in l)if(!(id in cur)){delete l[id];DB.collection(c).doc(id).delete().catch(werr)}});
