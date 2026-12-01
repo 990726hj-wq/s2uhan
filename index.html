@@ -42,7 +42,7 @@ input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);ba
 .ch{margin-top:6px;font-size:14px;display:grid;gap:2px}.ch em{font-style:normal;color:var(--sub);margin-right:6px}.none{color:var(--sub)}
 .empty{text-align:center;color:var(--sub);padding:40px 0}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:25}
-nav button{flex:1;border:0;background:none;min-height:60px;font-size:12px;color:var(--sub)}nav button.on{color:var(--pri);font-weight:700}nav b{display:block;font-size:20px}
+nav button{flex:1;border:0;background:none;min-height:60px;font-size:13px;color:var(--sub)}nav button.on{color:var(--pri);font-weight:700}nav b{display:block;font-size:20px}
 .sh{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sb{background:var(--bg);width:100%;max-width:720px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px))}
 .sb h2{font-size:17px;margin:12px 0 6px}
@@ -77,7 +77,7 @@ if(!sel)sel=today();
 const mon=()=>sel.slice(0,7);
 function pers(){navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}
 function render(){nv();[sched,cheer,club,stats,sets,allc][tab]()}
-function nv(){$('#nv').innerHTML=[[0,'📅','일정'],[1,'👯','치어리더'],[5,'📋','전체'],[2,'🏟️','구단'],[3,'📊','통계'],[4,'⚙️','설정']].map(([i,a,b])=>`<button class="${tab===i?'on':''}" onclick="tab=${i};render();scrollTo(0,0)"><b>${a}</b>${b}</button>`).join('')}
+function nv(){$('#nv').innerHTML=[[0,'📅','일정'],[1,'👯','치어리더'],[2,'🏟️','구단'],[3,'📊','통계'],[4,'⚙️','설정']].map(([i,a,b])=>`<button class="${tab===i?'on':''}" onclick="tab=${i};render();scrollTo(0,0)"><b>${a}</b>${b}</button>`).join('')}
 /* ===== 일정 ===== */
 function matchQ(g,k){const t=k.toLowerCase().replace(/\s+/g,'');const d=pd(g.d),f=[g.h,g.a,g.s,LG[g.lg],g.d,(d.getMonth()+1)+'월'+d.getDate()+'일',(d.getMonth()+1)+'/'+d.getDate(),...ch(g.id,'h'),...ch(g.id,'a')].join('|').toLowerCase().replace(/\s+/g,'');if(f.includes(t))return true;
  return roster().some(r=>r.name.includes(k)&&r.lg===g.lg&&(r.team===g.h||r.team===g.a))}
@@ -122,9 +122,9 @@ function delG(id){if(!confirm('이 경기를 삭제할까요?\n(설정에서 삭
 function rst(id){delete U.edits[id];save();openGame(id)}
 /* ===== 치어리더 ===== */
 function cheer(){const R=roster(),tl=teams(sport);if(!tl.includes(team))team=tl[0];
- $('#hd').innerHTML=`<h1>치어리더 명단</h1><input id="ri" style="margin-top:8px" placeholder="이름·팀명 검색" value="${esc(rq)}" oninput="rq=this.value;cl()"><div class="chips" id="sp">${LO.map(l=>`<button class="chip ${sport===l?'on':''}" onclick="sport='${l}';team='';rq='';cheer()">${LG[l]}</button>`).join('')}<button class="chip ${sport==='BB'?'on':''}" onclick="sport='BB';team='';rq='';cheer()">프로야구</button><button class="chip ${sport==='FV'?'on':''}" onclick="sport='FV';rq='';cheer()">★ 즐겨찾기 일정</button></div>`;
+ $('#hd').innerHTML=`<h1>치어리더 명단</h1><input id="ri" style="margin-top:8px" placeholder="이름·팀명 검색" value="${esc(rq)}" oninput="rq=this.value;cl()"><div class="chips" id="sp"><button class="chip ${sport==='ALL'?'on':''}" onclick="sport='ALL';team='';rq='';cheer()">전체</button>${LO.map(l=>`<button class="chip ${sport===l?'on':''}" onclick="sport='${l}';team='';rq='';cheer()">${LG[l]}</button>`).join('')}<button class="chip ${sport==='BB'?'on':''}" onclick="sport='BB';team='';rq='';cheer()">프로야구</button><button class="chip ${sport==='FV'?'on':''}" onclick="sport='FV';rq='';cheer()">★ 즐겨찾기 일정</button></div>`;
  cl()}
-function cl(){if(sport==='FV'&&!rq.trim()){fv();return}const R=roster(),k=rq.trim();let h='';
+function cl(){if(sport==='ALL'){al();return}if(sport==='FV'&&!rq.trim()){fv();return}const R=roster(),k=rq.trim();let h='';
  if(k){const a=R.filter(r=>(r.name+r.team+LG[r.lg]).includes(k));h=`<div class="dh">검색 결과 ${a.length}명</div>`+a.map(rw).join('')}
  else if(sport==='BB'){const tl=teams('BB');h=`<div class="chips">${tl.map(t=>`<button class="chip ${t===team?'on':''}" onclick="team='${esc(t)}';cheer()">${esc(t)}</button>`).join('')}</div>`+(team?`<div class="card" style="--c:var(--MB)"><div class="tt">${esc(team)}</div><div class="vn">📍 ${esc((BB.find(x=>x[0]===team)||[])[1]||'')}</div></div><div class="empty">미정<br><small>확정되는 대로 추가될 예정이에요</small></div>`:'')}else{const tl=teams(sport),list=R.filter(r=>r.lg===sport&&r.team===team).sort(srt),fv=U.favTeams.includes(sport+'|'+team);
   h=`<div class="chips">${tl.map(t=>`<button class="chip ${t===team?'on':''}" onclick="team='${esc(t)}';cheer()">${U.favTeams.includes(sport+'|'+t)?'★ ':''}${esc(t)}</button>`).join('')}</div>
@@ -226,13 +226,14 @@ function roomUI(){if(typeof claude!=='undefined'||!window.firebase)return'';retu
  SHK.forEach(c=>DB.collection(c).onSnapshot(s=>onCol(c,s),e=>{werr(e);stat=stat==='sync'?'local':stat}));
  DB.collection('data/users/'+UID).doc('p').onSnapshot(onP,werr)}catch(e){DB=null}})();
 
-const VER='2026-12-02b',NOTES=[{d:'2026-12-02 (2차)',t:['전체 치어리더 탭 추가 (이름·팀, ★ 즐겨찾기 맨 위, 이름을 누르면 월별 경기 체크)','치어리더 탭에 프로야구 구단 추가 (치어리더는 추후 확정)','구단 탭의 프로야구 구단명·구장 정리','★ 즐겨찾기 일정은 내가 체크한 경기만 표시']},{d:'2026-12-02',t:['모든 경기 카드에 예매 일정 표시','직관 체크 시 좌석 입력칸 추가','치어리더 이름을 가나다순으로 정렬','치어리더 탭: 이름을 누르면 소속팀 경기를 월별로 보고 체크','치어리더 탭: ★ 즐겨찾기 일정 보기 추가','방 코드가 틀리면 안내 문구 표시','검색이 선택한 월 기준으로 나오게 변경']}];
+const VER='2026-12-02c',NOTES=[{d:'2026-12-02 (2차)',t:['치어리더 탭에 "전체" 추가 (이름 하나에 소속팀을 모아서 표시, ★ 맨 위, 이름을 누르면 월별 경기 체크)','치어리더 탭에 프로야구 구단 추가 (치어리더는 추후 확정)','구단 탭의 프로야구 구단명·구장 정리','★ 즐겨찾기 일정은 내가 체크한 경기만 표시']},{d:'2026-12-02',t:['모든 경기 카드에 예매 일정 표시','직관 체크 시 좌석 입력칸 추가','치어리더 이름을 가나다순으로 정렬','치어리더 탭: 이름을 누르면 소속팀 경기를 월별로 보고 체크','치어리더 탭: ★ 즐겨찾기 일정 보기 추가','방 코드가 틀리면 안내 문구 표시','검색이 선택한 월 기준으로 나오게 변경']}];
 function showNotes(all){const L=all?NOTES:NOTES.slice(0,1);sheet(`<h2>업데이트 내용</h2>${L.map(n=>`<div class="dh">${n.d}</div>`+n.t.map(x=>`<div class="rr"><span>${esc(x)}</span></div>`).join('')).join('')}<button class="b p" style="width:100%;margin-top:10px" onclick="closeS()">확인</button>`)}
 const srt=(a,b)=>a.name.localeCompare(b.name,'ko');
 let fm=today().slice(0,7),fo=false;
-function openCh(id){if(!roster().find(x=>x.id===id))return;window._ch={id,m:(window._ch&&window._ch.m)||today().slice(0,7)};chv()}
-function chv(){const{id,m}=window._ch,r=roster().find(x=>x.id===id),[y,mm]=m.split('-'),a=games().filter(g=>g.lg===r.lg&&g.d.slice(0,7)===m&&(g.h===r.team||g.a===r.team));
- sheet(`<div class="row"><h1 style="text-align:left">${esc(r.name)} <small class="none">${esc(r.team)}</small></h1><button class="b" onclick="closeS()">닫기</button></div><div class="row" style="margin:8px 0"><button class="b" onclick="chm(-1)">‹</button><b style="flex:1;text-align:center">${y}년 ${+mm}월 · ${a.length}경기</b><button class="b" onclick="chm(1)">›</button></div><p class="none" style="font-size:13px">체크하면 그 경기의 ${esc(r.team)} 치어리더 입력에 들어가요. 변동되면 체크를 풀어주세요.</p>`+a.map(g=>{const sd=g.h===r.team?'h':'a',on=ch(g.id,sd).includes(r.name),d=pd(g.d);return`<label class="rr" style="padding:8px 10px"><input type="checkbox" style="width:26px;min-height:26px;flex:none" ${on?'checked':''} onchange="cht('${g.id}','${sd}','${esc(r.name)}',this.checked)"><span>${d.getMonth()+1}/${d.getDate()}(${WK[d.getDay()]}) ${esc(g.tm)} · ${esc(sd==='h'?g.a:g.h)}${sd==='h'?' (홈)':' (원정)'}<small class="none"> ${esc(g.s||'')}</small></span></label>`}).join('')||'<div class="empty">이 달에 경기가 없어요</div>')}
+function openCh(id){if(!roster().find(x=>x.id===id))return;window._ch={ids:[id],m:(window._ch&&window._ch.m)||today().slice(0,7)};chv()}
+function openChN(n){window._ch={ids:roster().filter(r=>r.name===n).map(r=>r.id),m:(window._ch&&window._ch.m)||today().slice(0,7)};chv()}
+function chv(){const{ids,m}=window._ch,es=ids.map(i=>roster().find(x=>x.id===i)).filter(Boolean);if(!es.length){closeS();return}const nm=es[0].name,[y,mm]=m.split('-'),hit=g=>es.find(e=>g.lg===e.lg&&(g.h===e.team||g.a===e.team)),a=games().filter(g=>g.d.slice(0,7)===m&&hit(g));
+ sheet(`<div class="row"><h1 style="text-align:left">${esc(nm)} <small class="none">${esc([...new Set(es.map(e=>e.team))].join(', '))}</small></h1><button class="b" onclick="closeS()">닫기</button></div><div class="row" style="margin:8px 0"><button class="b" onclick="chm(-1)">‹</button><b style="flex:1;text-align:center">${y}년 ${+mm}월 · ${a.length}경기</b><button class="b" onclick="chm(1)">›</button></div><p class="none" style="font-size:13px">체크하면 그 경기의 치어리더 입력에 들어가요. 변동되면 체크를 풀어주세요.</p>`+a.map(g=>{const e=hit(g),sd=g.h===e.team?'h':'a',on=ch(g.id,sd).includes(nm),d=pd(g.d);return`<label class="rr" style="padding:8px 10px"><input type="checkbox" style="width:26px;min-height:26px;flex:none" ${on?'checked':''} onchange="cht('${g.id}','${sd}','${esc(nm)}',this.checked)"><span>${d.getMonth()+1}/${d.getDate()}(${WK[d.getDay()]}) ${esc(g.tm)} · ${esc(e.team)} ${sd==='h'?'홈':'원정'} vs ${esc(sd==='h'?g.a:g.h)}<small class="none"> ${esc(g.s||'')}</small></span></label>`}).join('')||'<div class="empty">이 달에 경기가 없어요</div>')}
 function chm(k){const[y,m]=window._ch.m.split('-').map(Number);window._ch.m=ds(new Date(y,m-1+k,1)).slice(0,7);chv()}
 function cht(gid,sd,n,on){const c=ch(gid,sd).filter(x=>x!==n);if(on)c.push(n);sv(gid,sd,c.join(','))}
 function fmv(k){const[y,m]=fm.split('-').map(Number);fm=ds(new Date(y,m-1+k,1)).slice(0,7);fv()}
@@ -243,9 +244,11 @@ function fv(){const R=roster().filter(r=>r.fav),by={};R.forEach(r=>(by[r.lg+'|'+
 let aq='';
 function mig(){const m={'KT Wiz':'KT WIZ','기아 타이거즈':'KIA 타이거즈'};let ch_=false;for(const o in m){const a='BB|'+o,b='BB|'+m[o];if(U.club[a]){U.club[b]=Object.assign({},U.club[a],U.club[b]);delete U.club[a];ch_=true}}if(ch_)save()}
 function allc(){$('#hd').innerHTML=`<h1>전체 치어리더</h1><input style="margin-top:8px" placeholder="이름·팀 검색" value="${esc(aq)}" oninput="aq=this.value;al()">`;al()}
-function al(){const k=aq.trim();let R=roster();if(k)R=R.filter(r=>(r.name+r.team+LG[r.lg]).includes(k));R=R.slice().sort((a,b)=>((b.fav?1:0)-(a.fav?1:0))||srt(a,b));
- $('#app').innerHTML=`<div class="list"><div class="dh">${R.length}명 · ★ ${R.filter(r=>r.fav).length}명 (★은 맨 위, 이름을 누르면 월별 경기)</div>`+R.map(r=>`<div class="rr"><button class="b" style="border:0;background:none" onclick="af('${r.id}')"><span class="${r.fav?'star':'none'}">${r.fav?'★':'☆'}</span></button><span onclick="openCh('${r.id}')" style="cursor:pointer">${esc(r.name)}<small class="none"> ${esc(r.team)} · ${esc(LG[r.lg])}</small></span></div>`).join('')+'</div>'}
-function af(id){const r=roster().find(x=>x.id===id);rm(id,{fav:!r.fav});al()}
+function al(){const k=rq.trim(),G={};roster().forEach(r=>{(G[r.name]=G[r.name]||[]).push(r)});
+ let L=Object.entries(G).map(([n,es])=>({n,fav:es.some(e=>e.fav),tm:[...new Set(es.map(e=>e.team))]}));if(k)L=L.filter(x=>(x.n+x.tm.join('')).includes(k));
+ L.sort((a,b)=>((b.fav?1:0)-(a.fav?1:0))||a.n.localeCompare(b.n,'ko'));
+ $('#app').innerHTML=`<div class="list"><div class="dh">${L.length}명 · ★ ${L.filter(x=>x.fav).length}명 (★은 맨 위, 이름을 누르면 월별 경기)</div>`+L.map(x=>`<div class="rr"><button class="b" style="border:0;background:none" onclick="af('${esc(x.n)}')"><span class="${x.fav?'star':'none'}">${x.fav?'★':'☆'}</span></button><span onclick="openChN('${esc(x.n)}')" style="cursor:pointer">${esc(x.n)}<small class="none"> ${esc(x.tm.join(', '))}</small></span></div>`).join('')+'</div>'}
+function af(n){const es=roster().filter(r=>r.name===n),v=!es.some(e=>e.fav);es.forEach(e=>rm(e.id,{fav:v}));cl()}
 mig();
 try{if(localStorage.getItem('ws.ver')!==VER&&!$('#md').innerHTML){showNotes(false);localStorage.setItem('ws.ver',VER)}}catch(e){}
 render();pers();
