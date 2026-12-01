@@ -2,6 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>겨울 스포츠 일정 2026–27</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f27;--sub:#6b7280;--line:#e5e7eb;--pri:#2563eb;--MV:#2563eb;--WV:#db2777;--MB:#ea580c;--WB:#0d9488;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171c;--card:#20242c;--tx:#eef0f4;--sub:#9aa3b2;--line:#343a47}}
@@ -160,7 +161,7 @@ function sets(){const nb=U.favTeams.length,tm=LO.flatMap(l=>teams(l).map(t=>[l,t
  <div><div class="dh">시범경기 표시</div><button class="chip ${U.showPre?'on':''}" onclick="U.showPre=!U.showPre;save();sets()">남자농구 시범경기 ${U.showPre?'표시 중':'숨김'}</button></div>
  <div><div class="dh">관심 팀 관리 (${nb})</div>${LO.map(l=>`<div class="dh">${LG[l]}</div><div class="chips">${teams(l).map(t=>`<button class="chip ${U.favTeams.includes(l+'|'+t)?'on':''}" onclick="ft('${l}','${esc(t)}');sets()">${esc(t)}</button>`).join('')}</div>`).join('')}</div>
  ${U.deleted.length?`<button class="b" onclick="U.deleted=[];save();sets()">삭제한 원본 경기 ${U.deleted.length}건 복구</button>`:''}
- <div><div class="dh">예매 오픈 (경기일 기준)</div>${LO.map(l=>`<div class="row" style="margin:4px 0"><span style="width:70px">${LG[l]}</span><input type="number" min="0" style="width:80px" value="${U.book[l].d}" oninput="U.book['${l}'].d=+this.value||0;save()"><span>일 전</span><input type="time" style="width:120px" value="${U.book[l].t}" oninput="U.book['${l}'].t=this.value;save()"></div>`).join('')}</div><button class="b r" onclick="resetAll()">데이터 초기화</button>
+ ${roomUI()}<div><div class="dh">예매 오픈 (경기일 기준)</div>${LO.map(l=>`<div class="row" style="margin:4px 0"><span style="width:70px">${LG[l]}</span><input type="number" min="0" style="width:80px" value="${U.book[l].d}" oninput="U.book['${l}'].d=+this.value||0;save()"><span>일 전</span><input type="time" style="width:120px" value="${U.book[l].t}" oninput="U.book['${l}'].t=this.value;save()"></div>`).join('')}</div><button class="b r" onclick="resetAll()">데이터 초기화</button>
  <p>데이터는 이 브라우저에 자동 저장돼요. 브라우저 데이터를 지우거나 다른 기기로 옮기면 사라질 수 있으니, 입력을 많이 했다면 가끔 백업해 두세요.</p></div>`}
 
 const AT=id=>U.att[id]||{};
@@ -198,7 +199,7 @@ const SH={cheer:()=>U.cheer,edits:()=>U.edits,added:()=>mp(U.added),deleted:()=>
 const AP={cheer:m=>U.cheer=m,edits:m=>U.edits=m,added:m=>U.added=Object.values(m),deleted:m=>U.deleted=Object.keys(m),rAdd:m=>U.rAdd=Object.values(m),rDel:m=>U.rDel=Object.keys(m),rMod:m=>U.rMod=m};
 let DB=null,UID=null,stat='local',last={},rdy={},pRdy=false,lastP='',tm=null;
 const stTxt=()=>stat==='sync'?'🟢 공유 연결됨 · 일정·치어리더 입력은 같이 보는 데이터, 직관·예매·구단 메모는 나만 보여요':stat==='ro'?'🟡 읽기만 가능 (수정 권한이 없어요)':'⚪ 이 폰에만 저장 중 (공유 미연결)';
-const werr=e=>{if(e&&(e.code==='not_granted'||e.code==='revoked'))stat='ro'};
+const werr=e=>{if(e&&(e.code==='not_granted'||e.code==='revoked'||e.code==='permission-denied'))stat='ro'};
 function shDirty(){if(!DB)return;clearTimeout(tm);tm=setTimeout(push,500)}
 function push(){if(!DB||!UID||stat==='ro')return;SHK.forEach(c=>{if(!rdy[c])return;const cur=SH[c](),l=last[c]=last[c]||{};for(const id in cur){const j=JSON.stringify(cur[id]);if(l[id]!==j){l[id]=j;DB.collection(c).doc(id).set({j}).catch(werr)}}for(const id in l)if(!(id in cur)){delete l[id];DB.collection(c).doc(id).delete().catch(werr)}});
  if(pRdy){const pj=JSON.stringify(PK.map(k=>U[k]));if(pj!==lastP){lastP=pj;DB.collection('data/users/'+UID).doc('p').set({j:JSON.stringify(Object.fromEntries(PK.map(k=>[k,U[k]])))}).catch(werr)}}}
@@ -211,7 +212,16 @@ function onCol(c,snap){const l=last[c]=last[c]||{},cur=SH[c](),m={},nl={};
 const id0=(cur,id)=>id in cur;
 function onP(d){let o=null;if(d.exists){try{o=JSON.parse(d.data().j)}catch(e){}}
  if(o){PK.forEach(k=>{if(o[k]!==undefined)U[k]=o[k]});lastP=JSON.stringify(PK.map(k=>U[k]));loc();rr()}pRdy=true;push()}
-(async()=>{try{if(typeof claude==='undefined')return;DB=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);const us=await claude.use('user');UID=us&&await us.id();
+const FBC={apiKey:'AIzaSyDxoB19Bp2rgQMsj_LMw8CTn5_qmXm92Ec',authDomain:'s2uhan.firebaseapp.com',projectId:'s2uhan',appId:'1:167955449340:web:37ef679449e0ee4ad39e79'};
+const gr=()=>{try{return localStorage.getItem('ws.room')||''}catch(e){return''}};
+function fbInit(){if(!window.firebase)return;const room=gr();if(!room){try{if(!localStorage.getItem('ws.skip'))openRoom()}catch(e){}return}
+ try{firebase.initializeApp(FBC);const fs=firebase.firestore();DB={collection:c=>fs.collection('rooms/'+room+'/'+c)};UID='fb';stat='sync';
+ SHK.forEach(c=>DB.collection(c).onSnapshot(s=>onCol(c,s),e=>{werr(e);if(stat==='sync')stat='local'}))}catch(e){DB=null;stat='local'}}
+function openRoom(){sheet(`<h2>같이 보기 방 코드</h2><p class="none">친구들과 같은 코드를 입력하면 일정 수정·치어리더 입력을 같이 봐요. 코드를 아는 사람은 누구나 고칠 수 있으니 친구들에게만 알려주세요.</p><input id="rc" placeholder="방 코드 (6자 이상)" value="${esc(gr())}"><div class="row" style="margin-top:8px"><button class="b p" style="flex:1" onclick="setRoom($('#rc').value)">연결</button><button class="b" onclick="try{localStorage.setItem('ws.skip','1')}catch(e){}closeS()">나중에</button></div>`)}
+function setRoom(v){v=(v||'').trim().replace(/[\/\s]/g,'');if(v.length<6){alert('6자 이상 입력해 주세요');return}try{localStorage.setItem('ws.room',v)}catch(e){}location.reload()}
+function leaveRoom(){if(!confirm('같이 보기를 해제할까요? 이 폰의 데이터는 그대로 남아요.'))return;try{localStorage.removeItem('ws.room');localStorage.setItem('ws.skip','1')}catch(e){}location.reload()}
+function roomUI(){if(typeof claude!=='undefined'||!window.firebase)return'';return`<div><div class="dh">같이 보기 방 코드</div><input id="rc2" placeholder="방 코드" value="${esc(gr())}"><div class="row" style="margin-top:6px"><button class="b p" style="flex:1" onclick="setRoom($('#rc2').value)">연결/변경</button><button class="b" onclick="leaveRoom()">해제</button></div></div>`}
+(async()=>{try{if(typeof claude==='undefined'){fbInit();return}DB=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);const us=await claude.use('user');UID=us&&await us.id();
  if(!DB||!UID){DB=null;return}stat='sync';
  SHK.forEach(c=>DB.collection(c).onSnapshot(s=>onCol(c,s),e=>{werr(e);stat=stat==='sync'?'local':stat}));
  DB.collection('data/users/'+UID).doc('p').onSnapshot(onP,werr)}catch(e){DB=null}})();
